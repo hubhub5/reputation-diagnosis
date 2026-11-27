@@ -1,140 +1,111 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../lib/api.js';
-import { compute, roleById } from '../lib/score.js';
-import { DISTORTIONS } from '../data/test.js';
-import { draft } from '../lib/store.js';
-import { Px, Sec, fmtDate, fmtTime, fmtDur } from '../components/ui.jsx';
+import { SITUATIONS } from '../data/situations.js';
+import { COMMON, LIKERT } from '../data/questions.js';
+import { draft, results } from '../lib/store.js';
+import { Sec, KitHead, InfoRow, Note, PageFoot, fmtDate, nn } from '../components/ui.jsx';
+import { TYPES } from '../data/types.js';
 
-const AXES = [
-  { no: 'AXIS 01', name: '가치 창출 방식', q: '나는 어떤 방식으로 가치를 만들어 왔는가', meta: '6차원 · 12문항' },
-  { no: 'AXIS 02', name: 'ATN 평판 상태', q: '그 가치는 주변에 어떻게 알려지고 신뢰받는가', meta: '인지·신뢰·서사 · 12문항' },
-  { no: 'AXIS 03', name: '목표 역할 적합성', q: '지금의 평판은 내가 원하는 다음 역할에 맞는가', meta: '역할 6종 · 8문항' },
-  { no: '360', name: '타인 평가', q: '내가 아는 나와 남이 쓰는 문장은 얼마나 다른가', meta: '동료 3–5명 · 4분', to: '/peer' },
-];
-
-const WHO = [
-  ['팀장', '분기 회의에서 내가 줄인 비용 18%가 “본부 성과” 한 줄로 끝났다.', '숫자가 나왔으니 볼 사람은 다 봤겠지.', '독심술'],
-  ['실무', '3년째 같은 TF에 불려 가는데 정작 리더 후보 명단에는 없다.', '나는 원래 앞에 나서는 사람이 아니니까.', '낙인찍기'],
-  ['임원', '부사장 심사에서 “평판이 문제”라는 말을 들었다.', '성과가 이 정도면 알아줘야 맞는 거 아닌가.', '당위적 사고'],
-  ['퇴직 후', '명함을 내려놓자 “그래서 무슨 일 하세요?”에 답이 길어졌다.', '회사 밖에서는 나를 찾을 사람이 없다.', '파국화'],
-  ['독립', '첫 고객 사례를 올리려다 민망해서 지웠다.', '민망하다는 건 하면 안 된다는 뜻이다.', '감정적 추론'],
-];
+const NQ = COMMON.length + 4 + 1;
 
 export default function Home() {
-  const [stats, setStats] = useState(null);
-  const [recent, setRecent] = useState([]);
-  const d = draft.load();
-  useEffect(() => { api.stats().then(setStats); api.recent(7).then(setRecent); }, []);
-
+  const d = draft.any();
+  const mine = results.all().slice(0, 5);
+  const resume = d && d.step && d.step !== 'micro' ? SITUATIONS.find((s) => s.id === d.sid) : null;
   return (
-    <main className="wrap">
-      <div className="home-q">
-        <div>
-          <p className="kicker mono"><span>REPUTATION DIAGNOSIS</span><span>무료 · 가입 없음 · 약 10분</span></p>
-          <h1>당신이 방을 나간 뒤,<br />남은 사람들은 당신을<br /><em>어떤 한 문장</em>으로 요약합니까?</h1>
-          <p className="lead">실력은 회의실에 도착하지 않는다. 도착하는 것은 그 사람에 관한 몇 개의 문장이다. 이 진단은 그 문장이 지금 어떤 상태인지, 다음 역할까지 닿을 수 있는지 확인한다.</p>
-          <div className="btns">
-            <Link className="btn" to="/test">{d ? '이어서 진단하기' : '진단 시작'} <span className="mono">46문항</span></Link>
-            <Link className="btn ghost" to="/about">ATN 모형 보기</Link>
-          </div>
+    <main className="page"><div className="sheet">
+      <KitHead kicker="장면으로 보는 평판 진단" bold="평판이 걸리는" light="그 장면부터" />
+      <InfoRow items={[
+        ['FOR', '회사에서, 이직 앞에서, 리더 자리에서 내 평판이 마음에 걸리는 사람', '1.1fr'],
+        ['GOAL', '막힌 장면 하나를 골라, 반복되는 생각 습관과 오늘 할 일 하나를 찾는다', '1.1fr'],
+        ['TIME', '10분', '.45fr'],
+      ]} />
+
+      <blockquote className="lead">
+        평판이 신경 쓰이는 분들은, 보통 '평판 관리'부터 검색하십니다. 그런데 막상 막히는 건 늘 <b>아주 구체적인 한 장면</b>이더라고요. 회의에서 내 아이디어를 누가 다시 말했을 때라거나, 오퍼를 받고도 잠이 안 오는 밤이라거나요. 그 장면을 고르고 있었던 일을 적으면, 문장 습관에서 반복된 패턴을 짚고 선택지로 한 번 더 확인합니다.
+      </blockquote>
+
+      <div className="chips-row">
+        <span className="pill"><b>상황</b> {SITUATIONS.length}개 · 세부 장면 31개</span>
+        <span className="pill"><b>문항</b> 주관식 4 · 선택형 {NQ} · 척도 {LIKERT.length}</span>
+        <span className="pill"><b>결과</b> 유형 · 진단 · 다음 1cm</span>
+        <span className="pill"><b>저장</b> 이 기기에만</span>
+      </div>
+
+      {resume && (
+        <div className="resume">
+          <span><b>이어서 하기</b> {resume.title}</span>
+          <Link className="btn sm" to={`/s/${resume.id}`}>이어서 →</Link>
         </div>
-        <Px name="door" alt="문서는 회의실 문 앞에 멈추고 이름표만 문틈으로 들어가는 픽셀 그림" />
-      </div>
+      )}
 
-      <div className="statline mono">
-        <span>누적 응답 <b>{stats ? stats.responses.toLocaleString() : '—'}</b></span>
-        <span>평균 소요 <b>{stats ? fmtDur(stats.avgSec) : '—'}</b></span>
-        <span>타인 평가 <b>{stats ? stats.peers.toLocaleString() : '—'}</b></span>
-        <span>문항 개정 <b>{stats ? stats.rev : '—'}</b></span>
-        <span>최종 개정 <b>2026.11.12</b></span>
-      </div>
-
-      <Sec no="01" title="세 개의 축, 하나로 합산하지 않는다" small="축마다 다른 질문에 답한다">
-        <div className="blocks axes">
-          {AXES.map((a) => (
-            <Link className="block" key={a.no} to={a.to || '/test'}>
-              <span className="mono"><span>{a.no}</span><span>{a.meta}</span></span>
-              <h3>{a.name}</h3>
-              <p className="q">{a.q}</p>
-            </Link>
+      <section className="contents" id="pick">
+        <div className="ksec-h"><h2>어떤 장면에서의 평판인가요</h2><small>CONTENTS · 하나만 고릅니다</small></div>
+        <ol className="toc2">
+          {SITUATIONS.map((s, i) => (
+            <li key={s.id}>
+              <Link to={`/s/${s.id}`}>
+                <em>{nn(i)}</em>
+                <span><b>{s.title}</b><small>{s.line}</small></span>
+                <i aria-hidden>→</i>
+              </Link>
+            </li>
           ))}
-        </div>
-      </Sec>
+        </ol>
+      </section>
 
-      <div className="split">
-        <Sec no="02" title="이런 장면을 겪었다면" small="40–55세 · 경력 15–25년">
-          <div className="says">
-            {WHO.map(([k, v, t, d]) => (
-              <div className="say" key={k}><span>{k}</span><div><q>{v}</q><p style={{ fontSize: 13, color: 'var(--ink-2)', marginTop: 2 }}>그때 드는 생각 “{t}” <span className="tag" style={{ fontSize: 11, marginLeft: 4 }}>{d}</span></p></div></div>
-            ))}
-          </div>
-          <p className="mt16" style={{ color: 'var(--ink-2)' }}>이들에게 부족한 것이 반드시 능력은 아니다. 능력이 필요한 순간, 그 능력이 정확하게 읽히는 구조가 없을 수 있다.</p>
-        </Sec>
-        <Sec no="03" title="진행 순서" small="결과까지 약 10분">
-          <ol className="flow">
-            <li><span>프로필</span><p>경력, 지금 역할, 목표 역할 6종 중 하나</p></li>
-            <li><span>AXIS 01</span><p>가치 기여 6차원. 자기 인식과 실제 경험을 따로 묻는다</p></li>
-            <li><span>AXIS 02</span><p>인지·신뢰·서사. 최근 12개월 동안 실제로 몇 번 있었는지 센다</p></li>
-            <li><span>생각 습관</span><p>실무 장면 7개에서 가장 먼저 떠오르는 생각을 고른다</p></li>
-            <li><span>AXIS 03</span><p>목표 역할의 실제 상황 3개와 요구사항 5개</p></li>
-            <li className="break"><span>마지막 질문</span><p>사람들이 지금 쓰는 문장과 듣고 싶은 문장</p></li>
-            <li><span>결과</span><p>요약은 바로, 전체 리포트는 이메일로 → 30분 상담</p></li>
-          </ol>
-        </Sec>
-      </div>
-
-      <Sec no="04" title="평판을 막는 생각의 함정" small="인지행동치료(CBT)의 인지 왜곡을 평판 상황에 맞게 옮겼다">
-        <div className="blocks" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
-          {Object.entries(DISTORTIONS).slice(0, 8).map(([k, d], i) => (
-            <Link className="block" to="/about#traps" key={k} style={{ aspectRatio: 'auto', minHeight: 150 }}>
-              <span className="mono"><span>T{String(i + 1).padStart(2, '0')}</span><span>{d.en}</span></span>
-              <h3>{d.name}</h3>
-              <p>{d.d}</p>
-            </Link>
-          ))}
-        </div>
-      </Sec>
-
-      <Sec no="05" title="최근 진단" small="이름과 응답 내용은 표시하지 않는다">
-        <ul className="log">
-          {recent.map((r) => {
-            const c = compute(r);
-            return (
-              <li key={r.id}>
-                <span className="mono">{r.id}</span>
-                <span className="mono">{fmtDate(r.createdAt).slice(5)} {fmtTime(r.createdAt)}</span>
-                <span>{r.profile.years} · {roleById(r.profile.target).short} 목표 · <b>{c.patInfo.name}</b></span>
-                <span className="mono">{fmtDur(r.durationSec || 500)}</span>
-              </li>
-            );
-          })}
-        </ul>
-      </Sec>
-
-      <Sec no="06" title="진단 다음" small="상담은 한 달에 몇 명만 받는다">
-        <div className="scroll-x"><table className="tbl">
-          <thead><tr><th>프로그램</th><th>내용</th><th className="right">가격</th></tr></thead>
+      <Sec n="01" title="진단 순서" hint="한 장면 기준 약 10분">
+        <table className="ktbl">
+          <thead><tr><th className="c-no">#</th><th>단계</th><th>하는 일</th><th className="c-r">시간</th></tr></thead>
           <tbody>
-            <tr><td><b>30분 해석 상담</b></td><td>리포트를 함께 읽고 다음 한 걸음을 정한다</td><td className="right mono">무료</td></tr>
-            <tr><td><b>나의 평판 진단</b></td><td>전문성·인지·신뢰·서사 심층 진단과 인터뷰</td><td className="right mono">20–30만 원</td></tr>
-            <tr><td><b>나의 이름 설계</b></td><td>전문성 재정의, 핵심 메시지, LinkedIn 방향, 4주 실행계획</td><td className="right mono">80–120만 원</td></tr>
-            <tr><td><b>커리어 평판 전략</b></td><td>퇴직·독립·전문가 전환을 위한 1:1 전략 설계</td><td className="right mono">150–200만 원</td></tr>
+            <tr><td className="c-no">01</td><td>상황 · 세부 장면</td><td>제일 걸리는 작은 장면을 두 개까지 고른다</td><td className="c-r">30초</td></tr>
+            <tr><td className="c-no">02</td><td>주관식</td><td>있었던 일, 처음 든 생각, 감정과 세기, 듣고 싶은 한 마디</td><td className="c-r">4분</td></tr>
+            <tr><td className="c-no">03</td><td>리딩</td><td>생각의 함정 10가지로 문장을 읽고, 반복됐을 장면을 맞아 · 반쯤 · 아니야로 확인</td><td className="c-r">1분</td></tr>
+            <tr><td className="c-no">04</td><td>선택형 · 척도</td><td>둘 중 하나 {NQ}문항, 1-5 척도 {LIKERT.length}문항</td><td className="c-r">3분</td></tr>
+            <tr><td className="c-no">05</td><td>결과지</td><td>지금 상황 진단, 유형, 다음 1cm, 생각 기록, 이론과 책</td><td className="c-r">—</td></tr>
           </tbody>
-        </table></div>
-        <div className="btns mt16"><Link className="btn ghost sm" to="/services">프로그램 자세히</Link><Link className="btn ghost sm" to="/consult">30분 상담 신청</Link></div>
+        </table>
+        <Note>주관식은 기본적으로 이 기기 안에서 규칙으로 읽습니다. 본인의 Claude API 키를 넣고 <b>AI 리딩</b>을 직접 누를 때만, 쓴 문장이 Anthropic API로 전송됩니다. <a href="#/ai">AI 리딩 안내</a></Note>
       </Sec>
 
-      <Sec no="07" title="이 진단의 바탕" small="2027 출간 예정">
-        <div className="books">
-          <div className="book own">
-            <span className="spine">우리는 결국 이름으로 일한다</span>
-            <div><b>『우리는 결국 이름으로 일한다』</b><small>실력을 신뢰와 기회로 바꾸는 평판 설계 · 3부 10장</small></div>
-            <Link className="go" to="/about#book">목차</Link>
-          </div>
-        </div>
+      <Sec n="02" title="이런 분께 맞습니다" hint="해당되면 체크">
+        <table className="ktbl">
+          <thead><tr><th className="c-no">#</th><th>상황</th><th className="c-chk">✓</th></tr></thead>
+          <tbody>
+            {['성과는 냈는데 회사에서 생각만큼 인정받지 못한다', '오퍼를 받았는데 "그래서 뭘 잘하세요?"에 답이 막힌다', '팀장이 되고 나서 위아래 평판이 같이 흔들린다', '같이 일하는 사람들 사이에서 자꾸 오해를 산다', '회사 밖에서 나를 뭐라고 소개할지 모르겠다', '한 번 꼬인 이미지를 다시 세우고 싶다'].map((t, i) => (
+              <tr key={i}><td className="c-no">{nn(i)}</td><td>{t}</td><td className="c-chk"><input type="checkbox" aria-label={t} /></td></tr>
+            ))}
+          </tbody>
+        </table>
+        <Note><b>2개 이상</b> 해당된다면, 위 목록에서 지금 제일 오래 붙잡고 있는 장면 하나부터 시작하는 게 좋습니다.</Note>
       </Sec>
-      <div style={{ height: 60 }} />
-    </main>
+
+      {mine.length > 0 && (
+        <Sec n="03" title="이 기기에 남은 결과" hint={<Link to="/mine">전체 보기 →</Link>}>
+          <table className="ktbl">
+            <thead><tr><th className="c-no">#</th><th>상황</th><th>유형</th><th className="c-r">날짜</th></tr></thead>
+            <tbody>
+              {mine.map((r, i) => (
+                <tr key={r.id} className="link-row"><td className="c-no">{nn(i)}</td><td><Link to={`/r/${r.id}`}>{SITUATIONS.find((s) => s.id === r.sid)?.title}</Link></td><td>{TYPES[r.score.type]?.name}</td><td className="c-r">{fmtDate(r.at)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </Sec>
+      )}
+
+      <div className="navy">
+        <div>
+          <h3>시작하기 전에</h3>
+          <p>주관식은 다듬지 말고 혼잣말 그대로 적어 주세요. 다듬은 문장에는 습관이 덜 보입니다.<br />마음이 2주 넘게 무겁다면 테스트보다 사람이 먼저입니다. 1577-0199 · 109</p>
+        </div>
+        <div>
+          <h3>같이 보면 좋은 것</h3>
+          <Link to="/traps"><b>01</b> 《생각의 함정 10가지》</Link>
+          <Link to="/shelf"><b>02</b> 《이론과 책》</Link>
+          <Link to="/method"><b>03</b> 《만든 방식과 한계》</Link>
+        </div>
+      </div>
+      <PageFoot title="평판이 걸리는 그 장면부터" page="01" />
+    </div></main>
   );
 }

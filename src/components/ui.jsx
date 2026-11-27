@@ -2,66 +2,84 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { TRIAL } from '../lib/trial.js';
 
-const BASE = import.meta.env.BASE_URL;
+export const REV = '개정 5';
+export const KIT = 'REPUTATION DESIGN KIT';
 
-export function Px({ name, w, bare, alt = '' }) {
-  return (
-    <span className={'px' + (bare ? ' bare' : '')} style={w ? { width: w } : undefined} aria-hidden={alt ? undefined : true}>
-      <img className="l" src={`${BASE}px/${name}.gif`} alt={alt} width="192" height="192" />
-      <img className="d" src={`${BASE}px/${name}-d.gif`} alt="" width="192" height="192" />
-    </span>
-  );
+// 줄바꿈(\n)을 그대로 살려서 그린다.
+export function Lines({ t, as: As = 'span', className }) {
+  const parts = String(t || '').split('\n');
+  return <As className={className}>{parts.map((p, i) => <React.Fragment key={i}>{i > 0 && <br />}{p}</React.Fragment>)}</As>;
 }
 
-export function Cells({ v, acc, peer, n = 20 }) {
-  if (v == null) return <div className="cells na" title="자료 부족">{Array.from({ length: n }, (_, i) => <i key={i} />)}</div>;
+export function Cells({ v, n = 20, acc }) {
+  if (v == null) return <div className="cells na">{Array.from({ length: n }, (_, i) => <i key={i} />)}</div>;
   const on = Math.round((v / 100) * n);
+  return <div className="cells" title={`${v}`}>{Array.from({ length: n }, (_, i) => <i key={i} className={i < on ? (acc ? 'acc' : 'on') : ''} />)}</div>;
+}
+
+// 키트식 쪽 머리: 《키커》 + 굵은 줄 / 가는 줄 제목
+export function KitHead({ kicker, bold, light, small }) {
   return (
-    <div className="cells" title={`${v}`}>
-      {Array.from({ length: n }, (_, i) => <i key={i} className={i < on ? (acc ? 'acc' : peer ? 'peer' : 'on') : ''} />)}
+    <div className={'kit-head' + (small ? ' sm' : '')}>
+      {kicker && <p className="kit-kicker">《{kicker}》</p>}
+      <h1><b>{bold}</b>{light && <>{small ? ' ' : <br />}<span>{light}</span></>}</h1>
     </div>
   );
 }
 
-export function Sec({ no, title, small, id, children }) {
+// FOR / GOAL / TIME 같은 요약 칸
+export function InfoRow({ items }) {
   return (
-    <section className="sec" id={id}>
-      <div className="sec-h"><span className="mono">{no}</span><h2>{title}</h2>{small && <small>{small}</small>}</div>
+    <div className="inforow" style={{ gridTemplateColumns: items.map((it) => it[2] || '1fr').join(' ') }}>
+      {items.map(([k, v]) => <div key={k}><span>{k}</span><p>{v}</p></div>)}
+    </div>
+  );
+}
+
+// 섹션: 굵은 윗선 + 파란 번호 + 제목, 오른쪽 작은 안내
+export function Sec({ n, title, hint, id, children, className }) {
+  return (
+    <section className={'ksec' + (className ? ` ${className}` : '')} id={id}>
+      <div className="ksec-h"><h2>{n && <em>{n}</em>}{title}</h2>{hint && <small>{hint}</small>}</div>
       {children}
     </section>
   );
 }
 
+export function Note({ children }) { return <p className="knote">{children}</p>; }
+
 export function Top() {
   const [open, setOpen] = useState(false);
   const loc = useLocation();
   useEffect(() => setOpen(false), [loc.pathname]);
-  const toggle = () => {
-    const r = document.documentElement;
-    const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-    r.dataset.theme = dark ? 'light' : 'dark';
-    try { localStorage.setItem('theme', r.dataset.theme); } catch (e) { /* 무시 */ }
-  };
+  const on = ({ isActive }) => (isActive ? 'on' : '');
   return (
     <header className="top">
-      {TRIAL && <div className="trial-bar mono">체험판 · 로그인 없이 쓰고, 입력한 내용은 이 탭을 닫으면 모두 사라진다</div>}
+      {TRIAL && <div className="trial-bar">체험판 · 입력한 내용은 이 탭을 닫으면 모두 사라집니다</div>}
       <div className="top-in">
-        <Link className="brand" to="/"><b>평판진단</b><small className="mono">ATN · rev 3</small></Link>
+        <Link className="brand" to="/"><i aria-hidden />{KIT}</Link>
         <nav className={'nav' + (open ? ' open' : '')}>
-          <NavLink to="/test" className={({ isActive }) => (isActive ? 'on' : '')}>진단</NavLink>
-          <NavLink to="/peer" className={({ isActive }) => (isActive ? 'on' : '')}>타인 평가</NavLink>
-          <NavLink to="/sentence" className={({ isActive }) => (isActive ? 'on' : '')}>한 문장</NavLink>
-          <NavLink to="/roadmap" className={({ isActive }) => (isActive ? 'on' : '')}>로드맵</NavLink>
-          <NavLink to="/services" className={({ isActive }) => (isActive ? 'on' : '')}>상담·프로그램</NavLink>
-          <NavLink to="/about" className={({ isActive }) => (isActive ? 'on' : '')}>ATN 모형</NavLink>
+          <NavLink to="/" end className={on}>상황 고르기</NavLink>
+          <NavLink to="/traps" className={on}>생각의 함정</NavLink>
+          <NavLink to="/shelf" className={on}>이론 · 책</NavLink>
+          <NavLink to="/method" className={on}>만든 방식</NavLink>
+          <NavLink to="/ai" className={on}>AI 리딩</NavLink>
+          <NavLink to="/mine" className={on}>내 결과</NavLink>
         </nav>
-        <div className="top-tools">
-          {!TRIAL && <Link className="btn sm ghost" to="/me">내 진단함</Link>}
-          <button className="menu-btn" type="button" onClick={() => setOpen(!open)} aria-expanded={open}>메뉴</button>
-          <button className="theme-btn" type="button" onClick={toggle} aria-label="밝기 전환">◐</button>
-        </div>
+        <span className="top-no">평판진단 · {REV}</span>
+        <button className="menu-btn" type="button" onClick={() => setOpen(!open)} aria-expanded={open}>메뉴</button>
       </div>
     </header>
+  );
+}
+
+// 쪽 바닥글
+export function PageFoot({ title, page }) {
+  return (
+    <div className="pfoot">
+      <span><b>평판진단</b> <em>《{title}》</em></span>
+      <span>© 2026 평판설계키트 · 무단 복제·재배포 금지{page ? <> <b>{page}</b></> : null}</span>
+    </div>
   );
 }
 
@@ -70,13 +88,12 @@ export function Foot() {
     <footer className="foot">
       <div className="wrap foot-in">
         <nav>
-          <Link to="/about">ATN 평판설계모형</Link>
-          <Link to="/services">상담·프로그램</Link>
-          <Link to="/privacy">개인정보·진단의 한계</Link>
-          {!TRIAL && <Link to="/admin">관리자</Link>}
+          <Link to="/method">만든 방식과 한계</Link>
+          <Link to="/traps">생각의 함정 10가지</Link>
+          <Link to="/shelf">이론 · 책</Link>
+          <Link to="/mine">내 결과</Link>
         </nav>
-        <p>평판진단테스트는 사람을 등급으로 나누는 검사가 아니다. 자기 응답만으로 실제 평판을 확정하지 않으며, 중요한 판단에는 전문가 검토를 둔다.</p>
-        <p className="mono">© 2026 평판진단 · 문항 v0.3 (파일럿) · 『우리는 결국 이름으로 일한다』</p>
+        <p>진단서가 아닙니다. 마음이 2주 넘게 무겁다면 정신건강 위기상담 1577-0199, 자살예방 상담전화 109.</p>
       </div>
     </footer>
   );
@@ -84,25 +101,19 @@ export function Foot() {
 
 export function useToast() {
   const [msg, setMsg] = useState(null);
-  useEffect(() => {
-    if (!msg) return;
-    const t = setTimeout(() => setMsg(null), 2400);
-    return () => clearTimeout(t);
-  }, [msg]);
-  return [msg ? <div className="toast mono" role="status">{msg}</div> : null, setMsg];
+  useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 2200); return () => clearTimeout(t); }, [msg]);
+  return [msg ? <div className="toast" role="status">{msg}</div> : null, setMsg];
 }
 
-export function Empty({ px = 'nametag', children }) {
-  return <div className="empty"><Px name={px} />{children}</div>;
+export const fmtDate = (iso) => { if (!iso) return ''; const d = new Date(iso); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; };
+export async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; }
 }
+export const nn = (i) => String(i + 1).padStart(2, '0');
 
-export function Loading({ label = '불러오는 중' }) {
-  return <div className="empty"><Px name="hourglass" w={72} /><span className="mono">{label}</span></div>;
-}
-
-export const fmtDate = (iso) => (iso ? iso.slice(0, 10).replaceAll('-', '.') : '');
-export const fmtTime = (iso) => (iso ? new Date(iso).toTimeString().slice(0, 5) : '');
-export const fmtDur = (s) => `${Math.floor(s / 60)}분 ${String(s % 60).padStart(2, '0')}초`;
-export function copy(text) {
-  try { navigator.clipboard.writeText(text); return true; } catch (e) { return false; }
+// 문장 안의 일치 구간을 표시한다.
+export function Mark({ s, hit }) {
+  const i = s.indexOf(hit);
+  if (i < 0) return <>{s}</>;
+  return <>{s.slice(0, i)}<mark>{hit}</mark>{s.slice(i + hit.length)}</>;
 }
