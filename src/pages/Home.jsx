@@ -14,7 +14,7 @@ export default function Home() {
   const resume = d && d.step && d.step !== 'micro' ? SITUATIONS.find((s) => s.id === d.sid) : null;
   return (
     <main className="page"><div className="sheet">
-      <KitHead kicker="장면으로 보는 평판 진단" bold="평판이 걸리는" light="그 장면부터" />
+      <KitHead kicker="장면으로 보는 평판 진단" bold="나도 모르던, 내 평판 - 이미지" light="이상과 현실의 간극을 분석합니다" />
       <InfoRow items={[
         ['FOR', '회사에서, 이직 앞에서, 리더 자리에서 내 평판이 마음에 걸리는 사람', '1.1fr'],
         ['GOAL', '막힌 장면 하나를 골라, 반복되는 생각 습관과 오늘 할 일 하나를 찾는다', '1.1fr'],
@@ -105,7 +105,7 @@ export default function Home() {
           <Link to="/method"><b>03</b> 《만든 방식과 한계》</Link>
         </div>
       </div>
-      <PageFoot title="평판이 걸리는 그 장면부터" page="01" />
+      <PageFoot title="나도 모르던, 내 평판 - 이미지" page="01" />
     </div></main>
   );
 }
