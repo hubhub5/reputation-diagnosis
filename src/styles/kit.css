@@ -53,11 +53,11 @@ mark { background: var(--blue-c); color: var(--blue); font-weight: 700; padding:
 
 /* 쪽 머리 */
 .kit-kicker { font-size: 14px; color: var(--blue); font-weight: 700; margin-bottom: 8px; }
-.kit-head h1 { font-size: 52px; line-height: 1.16; letter-spacing: var(--track); color: var(--ink); }
+.kit-head h1 { font-size: 36px; line-height: 1.3; letter-spacing: var(--track); color: var(--ink); }
 .kit-head h1 b { font-weight: 800; }
 .kit-head h1 span { font-weight: 300; }
 .kit-head.sm h1 { font-size: 30px; }
-@media (max-width: 760px) { .kit-head h1 { font-size: 36px; } .kit-head.sm h1 { font-size: 24px; } }
+@media (max-width: 760px) { .kit-head h1 { font-size: 26px; } .kit-head.sm h1 { font-size: 22px; } }
 
 /* FOR · GOAL · TIME */
 .inforow { display: grid; margin-top: 26px; border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--line-2); }
